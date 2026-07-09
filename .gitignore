@@ -1,0 +1,18 @@
+# 发布产物(每次 publish.py 生成,勿提交)
+site/cfg.js
+site/manifest.enc
+site/data/
+
+# assets 工作目录(含加密图片和 salt,勿提交到本仓库)
+assets-work/
+
+# 测试目录
+*-test/
+
+# Python
+__pycache__/
+*.pyc
+
+# 系统
+.DS_Store
+*.log
