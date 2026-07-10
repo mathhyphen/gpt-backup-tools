@@ -6,13 +6,14 @@
 
 > 纯 Python，零浏览器扩展，不把 token 交给任何第三方。
 
-## 三阶段
+## 四阶段
 
 | 阶段 | 脚本 | 作用 | 依赖 |
 |---|---|---|---|
 | ① 本地备份 | `backup_chatgpt.py` | 拉取全部对话到本地 Markdown（增量） | Python 标准库，零依赖 |
 | ② 加密发布 | `publish.py` + `assets.py` | 加密后推送到 GitHub Pages，浏览器在线浏览 | `cryptography` |
 | ③ Wiki 整理 | agent + `WIKI_AGENT_SPEC.md` | 把对话提炼成知识单元（可选） | 任意 AI agent |
+| ④ 3D 知识图谱 | `build_wiki_graph.py` | 从 wiki 单元生成 `graph.html` / `graph.json` / `graph.js` | Python 标准库，CDN 加载 Three.js |
 
 ```
         backup_chatgpt.py                    publish.py
@@ -322,6 +323,37 @@ assets 仓库的 `.salt` 文件持久化保存 salt。这样：
 
 ---
 
+## 阶段四（可选）：3D 知识图谱
+
+如果已经有 `wiki/units/*.md`，可以生成一个独立的 3D 知识图谱页面，展示「知识单元、标签、单元间链接」之间的关系。
+
+```bash
+# 默认读取 CHATGPT_BACKUP_DIR 或 ~/chatgpt-backup-data，写入 ./site
+python build_wiki_graph.py
+
+# 显式指定备份目录和站点目录
+python build_wiki_graph.py --backup-dir /path/to/备份 --site-dir ./site
+```
+
+输出文件：
+
+```text
+site/
+├── graph.html   3D 图谱页面
+├── graph.js     3D-force-graph 交互逻辑
+└── graph.json   从 wiki 单元抽取的节点和关系
+```
+
+页面特性：
+- 右侧列出所有知识单元，点击可聚焦节点
+- 底部搜索框可搜索节点并高亮/定位
+- 单元标签、`[[slug]]` wikilink、共享标签会形成关系边
+- 只读取整理后的 wiki 单元，不暴露原始对话明文
+
+生成后再运行 `publish.py` 推送站点即可，或者直接把 `site/graph.*` 提交到 Pages 仓库。
+
+---
+
 ## 文件说明
 
 ```
@@ -330,6 +362,7 @@ gpt-backup-tools/
 ├── publish.py           阶段二:加密发布(需 cryptography)
 ├── assets.py            阶段二:图片加密外置模块
 ├── WIKI_AGENT_SPEC.md   阶段三:wiki 整理规范(给 agent 看)
+├── build_wiki_graph.py  阶段四:3D 知识图谱生成(纯标准库)
 ├── site/
 │   └── index.html       加密查看器(纯静态,浏览器端 Web Crypto 解密)
 ├── .gitignore
@@ -341,7 +374,10 @@ gpt-backup-tools/
 site/
 ├── cfg.js           加密参数(salt+iterations,发布时生成)
 ├── manifest.enc     加密的内容清单
-└── data/{id}.enc    加密的内容
+├── data/{id}.enc    加密的内容
+├── graph.html       3D 知识图谱页面(build_wiki_graph.py 生成)
+├── graph.js         3D 图谱交互逻辑(build_wiki_graph.py 生成)
+└── graph.json       3D 图谱数据(build_wiki_graph.py 生成)
 assets-work/
 ├── .salt            持久化的 salt(跨机器复用)
 └── img/{hash}.enc   加密的图片(内容寻址去重)
