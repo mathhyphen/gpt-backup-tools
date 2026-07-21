@@ -1,10 +1,10 @@
-# 发布产物(每次 publish.py 生成,勿提交)
-site/cfg.js
-site/manifest.enc
-site/data/
+# site/ 下只跟踪 index.html 查看器模板;其余(独立发布仓库内容/加密产物)忽略
+site/*
+!site/index.html
 
-# assets 工作目录(含加密图片和 salt,勿提交到本仓库)
+# assets 工作目录(含加密图片和 salt,勿提交)
 assets-work/
+assets-test/
 
 # 测试目录
 *-test/
@@ -12,6 +12,43 @@ assets-work/
 # Python
 __pycache__/
 *.pyc
+.venv/
+
+# Playwright 持久化 profile -- 含登录态 cookie，绝不进 git！
+.pw_profile/
+.pw_profile_*/
+
+# 本地运行状态/调试数据(含对话元数据,勿提交)
+.deepseek_clusters*.json
+.kimi_clusters*.json
+.minimax_clusters*.json
+.deepseek_unit_entries.json
+.kimi_intercept*.json
+.minimax_intercept*.json
+.export_*.log
+.export_done.log
+.minimax_js_dump/
+
+# 个人定制脚本(含硬编码本地路径,非通用工具,不入公共仓库)
+build_safe_wiki_graph.py
+cluster_deepseek.py
+cluster_kimi.py
+cluster_minimax.py
+rebuild_wiki_batch.py
+kimi_intercept*.py
+minimax_intercept*.py
+
+# 导出的明文对话(若落在工具目录内)
+conversations/
+
+# pi agent 本地配置
+.pi/
+.pi-loop.json.lock
+.qa-*.py
+.qa-*.json
+
+# Windows 误生成空文件
+nul
 
 # 系统
 .DS_Store

@@ -62,12 +62,11 @@ except ImportError:
 import assets as assets_mod  # noqa: E402
 
 # ============ 配置 ============
-BACKUP_DIR = Path(os.environ.get("CHATGPT_BACKUP_DIR") or (Path.home() / "chatgpt-backup-data"))
+BACKUP_DIR = Path(os.environ.get("CHATGPT_BACKUP_DIR") or (Path.home() / "ChatGPT备份"))
 SCRIPT_DIR = Path(__file__).parent.resolve()
 SITE_DIR = Path(os.environ.get("CHATGPT_PUBLISH_SITE") or (SCRIPT_DIR / "site"))
 ASSETS_DIR = Path(os.environ.get("CHATGPT_ASSETS_DIR") or (SCRIPT_DIR / "assets-work"))
-# ⚠️ 替换成你自己的仓库地址! 建议用环境变量覆盖,不必改这里。
-PAGES_REPO = os.environ.get("CHATGPT_PAGES_REPO", "https://github.com/你的用户名/你的pages仓库名.git")
+PAGES_REPO = os.environ.get("CHATGPT_PAGES_REPO", "https://github.com/mathhyphen/chatgpt-backup.git")
 ASSETS_REPO = os.environ.get("CHATGPT_ASSETS_REPO", assets_mod.ASSETS_REPO)
 ASSETS_RAW_BASE = os.environ.get("CHATGPT_ASSETS_RAW", assets_mod.ASSETS_RAW_BASE)
 ITERATIONS = 210000
@@ -390,6 +389,7 @@ def conv_md_to_html(conv: dict, md_path: Path, key: bytes,
         def inline(t: str) -> str:
             t = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", t)
             t = re.sub(r"`([^`]+)`", r"<code>\1</code>", t)
+            t = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r'<a href="\2" target="_blank" rel="noopener">\1</a>', t)
             return t
 
         i = 0
@@ -423,6 +423,24 @@ def conv_md_to_html(conv: dict, md_path: Path, key: bytes,
                     i += 1
                 body_html.append(f"<ul>{''.join(items)}</ul>")
                 continue
+            if line.startswith("> "):
+                bq = []
+                while i < len(lines) and lines[i].startswith("> "):
+                    bq.append(inline(esc(lines[i][2:].strip())))
+                    i += 1
+                body_html.append(f"<blockquote>{'<br>'.join(bq)}</blockquote>")
+                continue
+            if line.strip().startswith("|") and i + 1 < len(lines) and re.match(r"^\|[-:\s|]+\|$", lines[i+1].strip()):
+                header = [c.strip() for c in lines[i].strip().strip("|").split("|")]
+                i += 2
+                rows = []
+                while i < len(lines) and lines[i].strip().startswith("|"):
+                    rows.append([c.strip() for c in lines[i].strip().strip("|").split("|")])
+                    i += 1
+                th = "".join(f"<th>{esc(h)}</th>" for h in header)
+                trs = "".join("<tr>" + "".join(f"<td>{esc(c)}</td>" for c in r) + "</tr>" for r in rows)
+                body_html.append(f"<table><thead><tr>{th}</tr></thead><tbody>{trs}</tbody></table>")
+                continue
             if not line.strip():
                 i += 1
                 continue
@@ -438,12 +456,23 @@ def conv_md_to_html(conv: dict, md_path: Path, key: bytes,
         emoji = {"user": "👤", "assistant": "🤖", "tool": "🔧"}[role]
         ts_html = f'<span class="turn-ts">{ts}</span>' if ts else ""
         body_str = "\n".join(body_html).strip()
-        html_parts.append(
-            f'<div class="conv-turn {role_cls}">'
-            f'<div class="turn-head"><span class="turn-emoji">{emoji}</span>'
-            f'<span class="turn-label">{label}</span>{ts_html}</div>'
-            f'<div class="turn-body">{body_str}</div></div>'
-        )
+        # 用户长输入折叠:超过 600 字符或 15 行时折叠,点击展开
+        fold = role == "user" and (len(body_str) > 600 or len(body_html) > 15)
+        if fold:
+            html_parts.append(
+                f'<div class="conv-turn {role_cls} collapsible-user">'
+                f'<div class="turn-head"><span class="turn-emoji">{emoji}</span>'
+                f'<span class="turn-label">{label}</span>{ts_html}'
+                f'<button class="fold-btn" onclick="this.closest(\'.conv-turn\').classList.toggle(\'expanded\')">展开/收起</button></div>'
+                f'<div class="turn-body">{body_str}</div></div>'
+            )
+        else:
+            html_parts.append(
+                f'<div class="conv-turn {role_cls}">'
+                f'<div class="turn-head"><span class="turn-emoji">{emoji}</span>'
+                f'<span class="turn-label">{label}</span>{ts_html}</div>'
+                f'<div class="turn-body">{body_str}</div></div>'
+            )
 
     return "\n".join(html_parts), asset_count
 

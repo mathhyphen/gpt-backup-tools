@@ -20,14 +20,13 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 # ============ 配置(可用环境变量覆盖) ============
 import os
 
-# ⚠️ 替换成你自己的 assets 仓库地址!
 ASSETS_REPO = os.environ.get(
-    "CHATGPT_ASSETS_REPO", "https://github.com/你的用户名/你的assets仓库名.git"
+    "CHATGPT_ASSETS_REPO", "https://github.com/mathhyphen/chatgpt-backup-assets.git"
 )
 # raw.githubusercontent.com 的 base,浏览器从这里 fetch
 ASSETS_RAW_BASE = os.environ.get(
     "CHATGPT_ASSETS_RAW",
-    "https://raw.githubusercontent.com/你的用户名/你的assets仓库名/main",
+    "https://raw.githubusercontent.com/mathhyphen/chatgpt-backup-assets/main",
 )
 # ================================================
 
